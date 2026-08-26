@@ -1,0 +1,19 @@
+# pip fallback — conda (see environment.yml) is strongly recommended instead,
+# because cartopy depends on system GEOS/PROJ/GDAL libraries that pip does
+# not install for you. If `pip install cartopy` fails, use conda:
+#   conda env create -f environment.yml
+#
+#   pip install -r requirements.txt
+xarray
+netCDF4
+h5netcdf
+dask
+pandas
+numpy
+scipy
+matplotlib
+metpy
+cartopy
+jupyter
+nbconvert
+ipykernel

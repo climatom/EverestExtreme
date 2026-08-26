@@ -1,0 +1,15 @@
+# Generated figures (recreated by running the notebooks)
+figures/*
+!figures/.gitkeep
+
+# The one input file too large for git — see scripts/download_large_data.py
+data/Synoptic/ivt_hourly_everest_bilin.nc
+
+# Jupyter / Python housekeeping
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local scratch copies produced while testing this repo
+*.executed.ipynb
