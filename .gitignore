@@ -2,9 +2,6 @@
 figures/*
 !figures/.gitkeep
 
-# The one input file too large for git — see scripts/download_large_data.py
-data/Synoptic/ivt_hourly_everest_bilin.nc
-
 # Jupyter / Python housekeeping
 .ipynb_checkpoints/
 __pycache__/

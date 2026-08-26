@@ -16,7 +16,6 @@ climatological context.
 ├── notebooks/    5 analysis notebooks (see below)
 ├── data/         minimal input data needed to run them
 ├── figures/      output figures, written here when you run a notebook
-├── scripts/      download_large_data.py — fetches the one file too large for git
 ├── environment.yml
 ├── requirements.txt
 └── README.md
@@ -29,7 +28,7 @@ climatological context.
 | `MainEvent_undercatch.ipynb` | Reconstructs the vertical temperature structure over the Khumbu AWS network during the 2–5 Oct 2025 event (undercatch-adjusted precipitation) and locates the melting layer. | `data/AWS/`, `data/Misc/khumbu_hyps.csv` |
 | `MainEvent_undercatch_2024.ipynb` | Same analysis for a comparison event, 25–29 Sep 2024. | `data/2024_Data/`, `data/Misc/khumbu_hyps.csv` |
 | `MainEvent_Langtang.ipynb` | Same analysis for the Langtang-region AWS network. | `data/WalterImmerzeel_reformatted/`, `data/Misc/khumbu_hyps.csv` |
-| `PlotSynoptic.ipynb` | Synoptic maps/Hovmöller of the event, event-mean Skew-T profiles, and an IVT–T500 extreme-value regression against the full historical record. | `data/Synoptic/` (see note on the large file below) |
+| `PlotSynoptic.ipynb` | Synoptic maps/Hovmöller of the event, event-mean Skew-T profiles, and an IVT–T500 extreme-value regression against the full historical record. | `data/Synoptic/` |
 | `DiabaticDamping_CentHim_target_elevation.ipynb` | Analytic process study: how a diabatically-buffered 0°C slab damps the local temperature response to background warming at a fixed elevation, in a Central Himalayan hypsometric context. | `data/Misc/central_himalaya_hyps.csv` |
 
 Each notebook opens with a markdown cell describing its method, inputs, and
@@ -59,9 +58,8 @@ jupyter lab
 ```
 
 All five notebooks have been verified to run top-to-bottom in a clean
-environment against the data shipped in this repository, except for the IVT
-regression section of `PlotSynoptic.ipynb`, which needs one additional file
-— see below.
+environment against the data shipped in this repository, producing every
+figure referenced above.
 
 ## Data
 
@@ -79,26 +77,10 @@ years, and reanalysis fields than these particular analyses use).
 - `data/Misc/` — area–elevation hypsometry curves for the Khumbu and
   central-Himalaya basins.
 - `data/Synoptic/` — ERA5-derived circulation, precipitation, and IVT/Skew-T
-  profile products at/around the Everest grid point.
-
-### One file is not stored in this repository
-
-`data/Synoptic/ivt_hourly_everest_bilin.nc` (~167 MB — the full multi-decade
-hourly IVT/T500 record needed to compute a climatological extreme-value
-threshold) exceeds GitHub's 100 MB per-file limit and is **not tracked in
-git**. It is only needed by the last section of `PlotSynoptic.ipynb`; every
-other analysis in this repository runs without it.
-
-To obtain it:
-
-```bash
-python scripts/download_large_data.py
-```
-
-(this requires the maintainer to have first uploaded the file to a
-permanent host — e.g. Zenodo/OSF — and filled in `DOWNLOAD_URL` at the top
-of that script). Alternatively, place the file manually at
-`data/Synoptic/ivt_hourly_everest_bilin.nc`.
+  profile products at/around the Everest grid point, including the full
+  1979–2025 hourly IVT/T500 record at the Everest grid point
+  (`ivt_hourly_everest_bilin.nc`) used by `PlotSynoptic.ipynb`'s
+  climatological extreme-value regression.
 
 ## Provenance / reproducibility notes
 
@@ -112,6 +94,17 @@ of that script). Alternatively, place the file manually at
   current pandas without behaviour change.
 - A leftover dead debug cell (`print(rain.units)`, referencing an undefined
   variable) was removed from `PlotSynoptic.ipynb`.
+- `data/Synoptic/ivt_hourly_everest_bilin.nc` was originally 167 MB —
+  over GitHub's 100 MB file limit — despite holding only ~11.5 MB of actual
+  data (412,008 hourly timesteps × 7 variables, float32, at a single
+  point). The bloat was all storage overhead: the file was written with a
+  `(1, 1, 1)` chunk shape (one HDF5 chunk per single number, ~2.9M chunks)
+  and no compression, a `cdo mergetime` artifact. Re-saving it with one
+  contiguous chunk per variable and zlib compression brought it to 9.5 MB.
+  Every value, NaN pattern, coordinate, and attribute was verified
+  bit-for-bit identical before/after (`np.array_equal`), and
+  `PlotSynoptic.ipynb`'s regression output is unchanged — this was a
+  storage-layout fix, not a data change.
 - Everything else — scientific logic, parameters, figure content — is
   unchanged from the original submission notebooks.
 
