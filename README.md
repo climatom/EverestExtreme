@@ -16,20 +16,25 @@ climatological context.
 ├── notebooks/    5 analysis notebooks (see below)
 ├── data/         minimal input data needed to run them
 ├── figures/      output figures, written here when you run a notebook
+├── Jasmin/       JASMIN pipeline that regenerates the IVT inputs in
+│                 data/Synoptic/ from ERA5 (see Jasmin/README.md)
 ├── environment.yml
 ├── requirements.txt
 └── README.md
 ```
 
+The notebooks run from the shipped `data/`. `Jasmin/` is only needed to
+regenerate the ERA5-derived IVT products from scratch on JASMIN.
+
 ## Notebooks
 
 | Notebook | What it does | Key inputs |
 |---|---|---|
-| `MainEvent_undercatch.ipynb` | Reconstructs the vertical temperature structure over the Khumbu AWS network during the 2–5 Oct 2025 event (undercatch-adjusted precipitation) and locates the melting layer. | `data/AWS/`, `data/Misc/khumbu_hyps.csv` |
-| `MainEvent_undercatch_2024.ipynb` | Same analysis for a comparison event, 25–29 Sep 2024. | `data/2024_Data/`, `data/Misc/khumbu_hyps.csv` |
-| `MainEvent_Langtang.ipynb` | Same analysis for the Langtang-region AWS network. | `data/WalterImmerzeel_reformatted/`, `data/Misc/khumbu_hyps.csv` |
+| `MainEvent_undercatch.ipynb` | Reconstructs the vertical temperature structure over the Khumbu AWS network during the 2–5 Oct 2025 event (undercatch-adjusted precipitation) and locates the melting layer. | `data/AWS/` |
+| `MainEvent_undercatch_2024.ipynb` | Same analysis for a comparison event, 25–29 Sep 2024. | `data/2024_Data/` |
+| `MainEvent_Langtang.ipynb` | Same analysis for the Langtang-region AWS network. | `data/WalterImmerzeel_reformatted/` |
 | `PlotSynoptic.ipynb` | Synoptic maps/Hovmöller of the event, event-mean Skew-T profiles, and an IVT–T500 extreme-value regression against the full historical record. | `data/Synoptic/` |
-| `DiabaticDamping_CentHim_target_elevation.ipynb` | Analytic process study: how a diabatically-buffered 0°C slab damps the local temperature response to background warming at a fixed elevation, in a Central Himalayan hypsometric context. | `data/Misc/central_himalaya_hyps.csv` |
+| `DiabaticDamping.ipynb` | Analytic process study: how a diabatically-buffered 0°C slab damps the local temperature response to background warming at a fixed elevation, in a Central Himalayan hypsometric context. | `data/Misc/south_asia_east_hyps.csv` |
 
 Each notebook opens with a markdown cell describing its method, inputs, and
 outputs in more detail.
@@ -59,7 +64,8 @@ jupyter lab
 
 All five notebooks have been verified to run top-to-bottom in a clean
 environment against the data shipped in this repository, producing every
-figure referenced above.
+figure referenced above. They are stored with their outputs cleared; run
+them to regenerate the figures in `figures/`.
 
 ## Data
 
@@ -74,8 +80,10 @@ years, and reanalysis fields than these particular analyses use).
   the manifest, or not present as a matching CSV, are silently skipped by
   the loading code — this is expected, not a bug (not every station reports
   every variable in every event window).
-- `data/Misc/` — area–elevation hypsometry curves for the Khumbu and
-  central-Himalaya basins.
+- `data/Misc/` — area–elevation hypsometry curves. `DiabaticDamping.ipynb`
+  reads `south_asia_east_hyps.csv`; `khumbu_hyps.csv` and
+  `central_himalaya_hyps.csv` are retained for reference but are not read by
+  the notebooks in their current form.
 - `data/Synoptic/` — ERA5-derived circulation, precipitation, and IVT/Skew-T
   profile products at/around the Everest grid point, including the full
   1979–2025 hourly IVT/T500 record at the Everest grid point
@@ -105,6 +113,12 @@ years, and reanalysis fields than these particular analyses use).
   bit-for-bit identical before/after (`np.array_equal`), and
   `PlotSynoptic.ipynb`'s regression output is unchanged — this was a
   storage-layout fix, not a data change.
+- The notebooks were then pruned to their essential elements for release:
+  dead code (unused helper functions and variables, an unused RH-profile
+  interpolation path, redundant/unused imports, leftover scratch and
+  display-only cells, and commented-out code blocks) was removed, and cell
+  outputs were cleared. No computation that feeds a figure or a reported
+  number was touched.
 - Everything else — scientific logic, parameters, figure content — is
   unchanged from the original submission notebooks.
 
