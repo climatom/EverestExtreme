@@ -62,10 +62,9 @@ cd notebooks
 jupyter lab
 ```
 
-All five notebooks have been verified to run top-to-bottom in a clean
-environment against the data shipped in this repository, producing every
-figure referenced above. They are stored with their outputs cleared; run
-them to regenerate the figures in `figures/`.
+The notebooks are stored with their outputs cleared and run top-to-bottom
+in a clean environment against the data shipped here, producing every
+figure referenced above.
 
 ## Data
 
@@ -90,37 +89,48 @@ years, and reanalysis fields than these particular analyses use).
   (`ivt_hourly_everest_bilin.nc`) used by `PlotSynoptic.ipynb`'s
   climatological extreme-value regression.
 
-## Provenance / reproducibility notes
+## JASMIN pipeline (`Jasmin/`)
 
-- These notebooks were originally developed and run on Google Colab
-  (`BASE = "/content/drive/MyDrive/..."`, `!pip install ...`, `drive.mount(...)`).
-  For this repository, `BASE` was changed to resolve relative to the
-  notebook's own location, Colab-only cells were removed, and dependencies
-  were moved into `environment.yml`/`requirements.txt`.
-- Two deprecated pandas time-frequency aliases (`"1H"`, `"6H"`) were updated
-  to their modern lowercase form (`"1h"`, `"6h"`) so the notebooks run under
-  current pandas without behaviour change.
-- A leftover dead debug cell (`print(rain.units)`, referencing an undefined
-  variable) was removed from `PlotSynoptic.ipynb`.
-- `data/Synoptic/ivt_hourly_everest_bilin.nc` was originally 167 MB —
-  over GitHub's 100 MB file limit — despite holding only ~11.5 MB of actual
-  data (412,008 hourly timesteps × 7 variables, float32, at a single
-  point). The bloat was all storage overhead: the file was written with a
-  `(1, 1, 1)` chunk shape (one HDF5 chunk per single number, ~2.9M chunks)
-  and no compression, a `cdo mergetime` artifact. Re-saving it with one
-  contiguous chunk per variable and zlib compression brought it to 9.5 MB.
-  Every value, NaN pattern, coordinate, and attribute was verified
-  bit-for-bit identical before/after (`np.array_equal`), and
-  `PlotSynoptic.ipynb`'s regression output is unchanged — this was a
-  storage-layout fix, not a data change.
-- The notebooks were then pruned to their essential elements for release:
-  dead code (unused helper functions and variables, an unused RH-profile
-  interpolation path, redundant/unused imports, leftover scratch and
-  display-only cells, and commented-out code blocks) was removed, and cell
-  outputs were cleared. No computation that feeds a figure or a reported
-  number was touched.
-- Everything else — scientific logic, parameters, figure content — is
-  unchanged from the original submission notebooks.
+`PlotSynoptic.ipynb` reads four ERA5-derived IVT products from
+`data/Synoptic/` that are impractical to regenerate on a workstation:
+
+| Product | Used for |
+|---|---|
+| `ivt_hourly_everest_bilin.nc` | 1979–2025 IVT–T500 extreme-value regression |
+| `ivt_all-time_max_over_glaciers.nc` | all-time max 24 h upslope IVT map |
+| `everest_z_scores.nc` | standardised `v·q` Hovmöller |
+| `everest_event_point_profile_{12,24}.nc` | event-mean Skew-T profiles |
+
+These files are **shipped in the repository**, so JASMIN is not needed to
+run the notebooks. `Jasmin/` is the pipeline that regenerates them from
+the raw ERA5 model-level archive, for anyone who wants to reproduce them
+from scratch or extend the analysis.
+
+It requires JASMIN (or another host with the CEDA ERA5 `an_ml` archive
+mounted), SLURM, and `module load jaspy`. Six numbered scripts in
+`Jasmin/scripts/` run in the order `00 → 01 → 02 → {03, 04}`, with `05`
+depending only on `01`:
+
+| # | Step |
+|---|---|
+| 00 | expand the configured year range into a month list |
+| 01 | `cdo`-subset ERA5 model levels (`u, v, q, t, lnsp`) to the regional box |
+| 02 | per year (1979–2025): reconstruct pressure from hybrid coefficients, integrate IVT, locate the 0 °C isotherm, derive `T500` |
+| 03 | bilinearly interpolate to the Everest point and merge across years → `ivt_hourly_everest_bilin.nc` |
+| 04 | project IVT onto the upslope direction at glacier cells, 24 h running mean, all-time max → `ivt_all-time_max_over_glaciers.nc` |
+| 05 | Everest-point profiles around the event and `v·q` z-scores → `everest_event_point_profile_{12,24}.nc`, `everest_z_scores.nc` |
+
+All paths, the domain box, the year range and analysis parameters are set
+in `Jasmin/config.sh` — edit the two `EDIT ME` lines and every script
+derives the rest. Static inputs the pipeline cannot generate itself (ERA5
+L137 hybrid coefficients, surface geopotential, RGI v7 glacier centroids,
+and a `v·q` climatology) are bundled in `Jasmin/inputs/`.
+
+See `Jasmin/README.md` for the full walkthrough, resource budget, and the
+mapping from each product back to the wider project archive;
+`Jasmin/inputs/README-inputs.md` documents each bundled input and its
+licensing (the RGI file is CC-BY-4.0 and must be attributed if
+redistributed).
 
 ## Citation
 
