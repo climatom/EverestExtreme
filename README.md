@@ -134,9 +134,7 @@ redistributed).
 
 ## Citation
 
-_Add the manuscript citation / DOI here once available._
+[to follow]
 
 ## License
-
-_No license has been chosen yet — add one (e.g. MIT for code, CC-BY for
-data) before making this repository public._
+[to follow]
